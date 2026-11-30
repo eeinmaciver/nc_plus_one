@@ -1,7 +1,9 @@
 import os
 import jwt
+from contextlib import contextmanager
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from db.connection import get_connection
 
 bearer = HTTPBearer(auto_error=False)
 
@@ -15,3 +17,15 @@ def get_user_id(
     except jwt.InvalidTokenError:
         raise HTTPException(status_code=401, detail="Invalid or expired token")
     return int(payload["sub"])
+
+@contextmanager
+def get_db_connection():
+    conn = get_connection()
+    try:
+        yield conn
+    finally:
+        conn.close()
+
+def get_db():
+    with get_db_connection() as conn:
+        yield conn
